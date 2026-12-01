@@ -1,11 +1,13 @@
 import {
   useEffect,
+  useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { useIsMobile, usePrefs } from "../lib/prefs";
 
 export function usePersisted<T>(key: string, init: T) {
   const [v, setV] = useState<T>(() => {
@@ -36,6 +38,7 @@ export function SidePanel({
   max,
   collapsed,
   onToggle,
+  openOnChange,
   children,
 }: {
   side: "left" | "right";
@@ -46,10 +49,26 @@ export function SidePanel({
   max: number;
   collapsed: boolean;
   onToggle: () => void;
+  /** On phones the panel is an accordion; it opens by itself when this value changes to something truthy. */
+  openOnChange?: unknown;
   children: ReactNode;
 }) {
-  const [w, setW] = usePersisted(`ct_panel_${id}`, defaultWidth);
+  const mobile = useIsMobile(),
+    { reducedMotion } = usePrefs(),
+    box = useRef<HTMLElement>(null),
+    [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!openOnChange) return;
+    setOpen(true);
+    // On phones the panel sits below the graph; bring it into view so a tap on a node visibly does something.
+    if (mobile)
+      requestAnimationFrame(() =>
+        box.current?.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" }),
+      );
+  }, [openOnChange]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [stored, setW] = usePersisted(`ct_panel_${id}`, defaultWidth);
   const clamp = (x: number) => Math.min(max, Math.max(min, x)),
+    w = clamp(typeof stored === "number" && Number.isFinite(stored) ? stored : defaultWidth),
     sign = side === "left" ? 1 : -1;
   const drag = (e: PointerEvent) => {
     e.preventDefault();
@@ -75,6 +94,28 @@ export function SidePanel({
   const Collapse = side === "left" ? ChevronsLeft : ChevronsRight,
     Expand = side === "left" ? ChevronsRight : ChevronsLeft;
   const border = side === "left" ? "border-r" : "border-l";
+  if (mobile)
+    return (
+      <section ref={box} aria-label={title} className="border-t border-line bg-panel">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="flex h-12 w-full items-center justify-between px-4 text-left font-semibold"
+        >
+          {title}
+          <ChevronDown
+            size={18}
+            className={`text-muted transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+        {open && (
+          <div className="max-h-[75vh] overflow-auto border-t border-line">
+            {children}
+          </div>
+        )}
+      </section>
+    );
   if (collapsed)
     return (
       <aside
@@ -120,6 +161,7 @@ export function SidePanel({
         tabIndex={0}
         title="Drag to resize. Double-click to reset."
         onPointerDown={drag}
+        style={{ touchAction: "none" }}
         onDoubleClick={() => setW(defaultWidth)}
         onKeyDown={key}
         className={`absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-accent/50 focus-visible:bg-accent/60 ${side === "left" ? "-right-[3px]" : "-left-[3px]"}`}

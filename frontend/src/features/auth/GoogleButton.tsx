@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePrefs } from "../../lib/prefs";
 
 /** Google Identity Services button. The returned credential is an ID token that the backend verifies. */
 export default function GoogleButton({
@@ -9,7 +10,9 @@ export default function GoogleButton({
   onCredential: (c: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null),
-    cb = useRef(onCredential);
+    cb = useRef(onCredential),
+    { theme } = usePrefs(),
+    [failed, setFailed] = useState(false);
   cb.current = onCredential;
   useEffect(() => {
     const init = () => {
@@ -19,9 +22,9 @@ export default function GoogleButton({
         callback: (r: { credential: string }) => cb.current(r.credential),
       });
       g.accounts.id.renderButton(box.current, {
-        theme: "filled_black",
+        theme: theme === "dark" ? "filled_black" : "outline",
         size: "large",
-        width: 320,
+        width: Math.min(320, Math.max(200, (box.current?.clientWidth ?? 320) | 0)),
         text: "continue_with",
         shape: "rectangular",
       });
@@ -35,8 +38,22 @@ export default function GoogleButton({
       s.dataset.gsi = "1";
       document.head.appendChild(s);
     }
+    const fail = () => setFailed(true);
     s.addEventListener("load", init);
-    return () => s!.removeEventListener("load", init);
-  }, [clientId]);
-  return <div ref={box} className="flex justify-center" />;
+    s.addEventListener("error", fail);
+    return () => {
+      s!.removeEventListener("load", init);
+      s!.removeEventListener("error", fail);
+    };
+  }, [clientId, theme]);
+  return (
+    <>
+      <div ref={box} className="flex w-full justify-center" />
+      {failed && (
+        <p className="text-center text-xs text-muted">
+          Google sign-in could not load. Use your email and password instead.
+        </p>
+      )}
+    </>
+  );
 }

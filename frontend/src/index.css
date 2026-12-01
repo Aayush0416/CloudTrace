@@ -1,62 +1,260 @@
 @import "tailwindcss";
+
+/*
+  Design tokens: three colours in a 60 / 30 / 10 balance.
+    midnight black  #05070b  60% in the dark theme (surfaces), 30% in the light theme (sidebar, top bar, dark bands)
+    pure white      #ffffff  30% in the dark theme (text, light bands), 60% in the light theme (surfaces)
+    lime green      #c5f82a  10% in both themes (the single accent: actions, active states, the attack route)
+  The values here are the DARK theme (the default). The LIGHT theme overrides the same variables further down, so every
+  component (Tailwind classes, charts, the graph) follows the theme without changes. Severity colours are semantic and stay distinct from the brand.
+*/
 @theme {
-  /* Palette: #000000 #14213d #fca311 #e5e5e5 #ffffff */
-  --color-navy-900: #000000;
-  --color-navy-800: #14213d;
-  --color-navy-700: #2b3d63;
-  --color-gold: #fca311;
-  --color-gold-light: #ffb84d;
-  --color-bg: #000000;
-  --color-panel: #0a0f1c;
-  --color-raised: #14213d;
-  --color-line: #22304f;
-  --color-fg: #e5e5e5;
-  --color-muted: #97a3ba;
-  --color-accent: #fca311;
-  --color-accent-2: #ffb84d;
+  --color-navy-900: #05070b;
+  --color-navy-800: #101620;
+  --color-navy-700: #2a3644;
+  --color-gold: #c5f82a;
+  --color-gold-light: #d8ff5c;
+  --color-canvas: #05070b;
+  --color-bg: #05070b;
+  --color-panel: #0a0e14;
+  --color-chrome: #070a10;
+  --color-hero: #05070b;
+  --color-raised: #101620;
+  --color-line: #1d2631;
+  --color-fg: #d9dee5;
+  --color-heading: #ffffff;
+  --color-muted: #8b97a6;
+  --color-accent: #c5f82a;
+  --color-accent-2: #d8ff5c;
+  --color-on-accent: #05070b;
+  --color-brand: #c5f82a;
+  --color-brand-2: #d8ff5c;
+  --color-on-brand: #05070b;
   --color-crit: #ff4d4f;
-  --color-high: #ff7a59;
+  --color-high: #ff8a3d;
   --color-med: #b388ff;
   --color-low: #4da3ff;
-  --color-info: #97a3ba;
+  --color-info: #8b97a6;
   --color-ok: #3ddc97;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  /* One family across the landing page and the dashboard: Inter, with JetBrains Mono for code and identifiers */
   --font-sans:
-    "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display:
+    "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono:
-    "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
+
+/* Graph and chart colours that are not Tailwind utilities */
+:root {
+  --lime: #c5f82a;
+  --midnight: #05070b;
+  --graph-select: #ffffff;
+  --graph-neutral: #3a4756;
+  --graph-dots: #0f151d;
+  --graph-label-bg: #05070b;
+  --edge-lateral: #c5f82a;
+  --edge-access: #22c8e8;
+  --edge-identity: #8a96ad;
+  --type-entry: #ffffff;
+  --type-compute: #6ea8fe;
+  --type-identity: #c4a1ff;
+  --type-storage: #5fd3a1;
+  --type-database: #ff8fa3;
+  --type-secret: #f4c95d;
+  --type-api: #7bdff2;
+  --type-network: #8b97a6;
+  --card-shadow: none;
+  --card-head: transparent;
+  --scene-fog: #05070b;
+  --minimap-mask: rgba(5, 7, 11, 0.72);
+  --overlay: rgba(0, 0, 0, 0.7);
+  --on-entry: #05070b;
+  --scene-edge: #2a3644;
+  --scene-node: #6b7b90;
+  --scene-pulse: #c5f82a;
+  color-scheme: dark;
+}
+
+/*
+  LIGHT theme: pure white surfaces (60%), midnight ink and midnight chrome (30%), lime accents (10%).
+  Lime is too pale to read as text on white, so accent TEXT is a deep green; lime stays as the fill of buttons and highlights.
+*/
+:root[data-theme="light"] {
+  --color-navy-900: #f3f5f8;
+  --color-navy-800: #e8ecf1;
+  --color-navy-700: #b9c2cd;
+  --color-gold: #c5f82a;
+  --color-gold-light: #d8ff5c;
+  --color-canvas: #f3f5f8; /* soft page behind white cards: gives the cards depth */
+  --color-bg: #ffffff;
+  --color-panel: #ffffff;
+  --color-chrome: #ffffff; /* sidebar and top bar are white, like the landing header */
+  --color-hero: #05070b;
+  --color-raised: #f1f4f8;
+  --color-line: #e1e6ed;
+  --color-fg: #1c2430;
+  --color-heading: #05070b;
+  --color-muted: #5b6778;
+  --color-accent: #3d6a00;
+  --color-accent-2: #2f5200;
+  --color-on-accent: #ffffff;
+  --color-brand: #c5f82a;
+  --color-brand-2: #b3e61f;
+  --color-on-brand: #05070b;
+  --color-crit: #b3261e;
+  --color-high: #b83a0a;
+  --color-med: #6d45c4;
+  --color-low: #1d5fa8;
+  --color-info: #5a6676;
+  --color-ok: #1f7340;
+
+  --graph-select: #05070b;
+  --graph-neutral: #a3adba;
+  --graph-dots: #e6e9ee;
+  --graph-label-bg: #ffffff;
+  --edge-lateral: #4f8a00;
+  --edge-access: #0e7490;
+  --edge-identity: #475569;
+  --type-entry: #05070b;
+  --type-compute: #2f5d9e;
+  --type-identity: #6b46c1;
+  --type-storage: #2f7d4f;
+  --type-database: #b83b5e;
+  --type-secret: #946000;
+  --type-api: #0e7490;
+  --type-network: #475569;
+  --minimap-mask: rgba(255, 255, 255, 0.75);
+  --overlay: rgba(5, 7, 11, 0.55);
+  --on-entry: #ffffff;
+  --scene-edge: #c3ccd8;
+  --scene-node: #6b7a8f;
+  --scene-pulse: #4f8a00;
+  --scene-fog: #ffffff;
+  --card-shadow: 0 1px 2px rgba(5, 7, 11, 0.06), 0 8px 24px -14px rgba(5, 7, 11, 0.22);
+  --card-head: #f8fbef;
+  color-scheme: light;
+}
+/* Midnight bands inside the light theme (the landing page's dark sections) use the dark theme's colours inside them. */
+:root[data-theme="light"] .on-dark {
+  --color-bg: #05070b;
+  --color-panel: #0a0e14;
+  --color-raised: #101620;
+  --color-line: #1d2631;
+  --color-navy-700: #2a3644;
+  --color-fg: #d9dee5;
+  --color-heading: #ffffff;
+  --color-muted: #9aa6b5;
+  --color-accent: #c5f82a;
+  --color-accent-2: #d8ff5c;
+  --color-on-accent: #05070b;
+  --color-crit: #ff4d4f;
+  --color-high: #ff8a3d;
+  --color-med: #b388ff;
+  --color-low: #4da3ff;
+  --color-ok: #3ddc97;
+  --scene-edge: #2a3644;
+  --scene-node: #6b7b90;
+  --scene-pulse: #c5f82a;
+  --scene-fog: #05070b;
+  --type-entry: #ffffff;
+  --card-shadow: none;
+  --overlay: rgba(0, 0, 0, 0.7);
+  color: var(--color-fg);
+}
+/* White areas of the dark theme (the landing page's light band) use the light theme's colours inside them. */
+:root:not([data-theme="light"]) .on-light {
+  --color-bg: #ffffff;
+  --color-panel: #ffffff;
+  --color-raised: #f2f4f7;
+  --color-line: #dde2e8;
+  --color-navy-700: #b9c2cd;
+  --color-fg: #1a212b;
+  --color-heading: #05070b;
+  --color-muted: #5a6676;
+  --color-accent: #3d6a00;
+  --color-accent-2: #2f5200;
+  --color-on-accent: #ffffff;
+  --color-crit: #b3261e;
+  --color-high: #b83a0a;
+  --color-med: #6d45c4;
+  --color-low: #1d5fa8;
+  --color-ok: #1f7340;
+  --card-shadow: 0 1px 2px rgba(5, 7, 11, 0.08), 0 3px 8px rgba(5, 7, 11, 0.05);
+  color: var(--color-fg);
+}
+/* A lime button sits on white without a visible edge, so the light theme outlines it faintly */
+:root[data-theme="light"] .bg-brand:not(.on-dark *),
+:root:not([data-theme="light"]) .on-light .bg-brand {
+  box-shadow: inset 0 0 0 1px rgba(5, 7, 11, 0.22);
+}
+/* Warm touches that only the light theme needs */
+:root[data-theme="light"] .kpi {
+  border-top: 3px solid var(--color-brand);
+}
+
 html,
 body,
 #root {
   height: 100%;
 }
-/* Type scale: 14px body, 12px small, 24px page titles, 28px metrics */
+/* Type scale: 15px body, 13px small, display serif for page and section titles */
 body {
-  background: var(--color-bg);
+  background: var(--color-canvas);
   color: var(--color-fg);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.55;
-  font-feature-settings: "tnum";
+  font-feature-settings: "kern";
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
 }
 h1,
 h2,
 h3 {
-  color: #fff;
+  color: var(--color-heading);
   letter-spacing: -0.01em;
+}
+h1,
+.display h2 {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+/* Tabular figures only where numbers line up in columns */
+.tabular-nums,
+table td,
+.kpi {
+  font-variant-numeric: tabular-nums;
+}
+code,
+kbd,
+.font-mono {
+  font-family: var(--font-mono);
 }
 .page {
   max-width: 1360px;
   margin: 0 auto;
   padding: 24px 28px 40px;
 }
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 14px 32px;
+  }
+}
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 ::selection {
-  background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 * {
   scrollbar-width: thin;
@@ -70,6 +268,51 @@ h3 {
   border-color: var(--color-line) !important;
   fill: var(--color-fg) !important;
 }
+.react-flow__attribution {
+  background: color-mix(in srgb, var(--color-panel) 80%, transparent) !important;
+  color: var(--color-muted) !important;
+}
+.react-flow__attribution a {
+  color: var(--color-muted) !important;
+}
+/* Keep dragging and pinching on the graph from scrolling the whole page on phones */
+.react-flow {
+  touch-action: none;
+}
+/* Display-only graphs (landing page, Home) cannot be panned, so they must not trap a finger that is trying to scroll the page */
+.react-flow.ct-static {
+  touch-action: pan-y;
+}
+
+@media (max-width: 640px) {
+  .react-flow__minimap {
+    display: none;
+  }
+}
+
+/* Table spacing preference */
+:root[data-density="compact"] table th,
+:root[data-density="compact"] table td {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+:root[data-density="compact"] .page {
+  padding-top: 16px;
+}
+
+/* Reduced motion preference (also applied automatically from the operating system setting) */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="reduce"] .react-flow__edge.animated path {
+  animation: none !important;
+}
+
 @media print {
   .app-chrome,
   .no-print {
@@ -91,4 +334,232 @@ h3 {
     background: transparent !important;
     box-shadow: none !important;
   }
+}
+
+/* ---------- dashboard surface (Capitalio-style) ---------- */
+.dashboard-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-fg) 16%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: 18px 18px;
+  background-position: -1px -1px;
+}
+.dashboard-metric {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ======================================================================
+   Landing page. Motion is switched off for reduced motion (the app sets data-motion="reduce" on <html>
+   for both the OS setting and its own switch).
+   ====================================================================== */
+.landing h1,
+.landing h2,
+.landing h3 {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.hero-title {
+  font-size: clamp(2.6rem, 5.3vw, 4.7rem);
+  font-weight: 700;
+  line-height: 1.01;
+  letter-spacing: -0.045em;
+  color: var(--color-heading);
+}
+.hero-title .hl {
+  color: var(--color-accent);
+}
+/* soft lime light behind the hero */
+.hero-glow {
+  background:
+    radial-gradient(60% 50% at 78% 28%, color-mix(in oklab, var(--lime) 16%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 8% 90%, color-mix(in oklab, var(--lime) 8%, transparent), transparent 70%);
+}
+:root[data-theme="light"] .hero-glow {
+  background:
+    radial-gradient(60% 50% at 78% 28%, color-mix(in oklab, var(--lime) 30%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 8% 90%, color-mix(in oklab, var(--lime) 14%, transparent), transparent 70%);
+}
+.grid-fade {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--color-fg) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--color-fg) 7%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at center, #000 25%, transparent 72%);
+}
+/* a product window: the frame around real UI shown on the page */
+.window {
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-panel);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.55), var(--card-shadow);
+  overflow: hidden;
+}
+:root[data-theme="light"] .window {
+  box-shadow: 0 30px 70px -34px rgba(5, 7, 11, 0.35), var(--card-shadow);
+}
+.window-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-raised);
+}
+.window-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+/* fade-and-lift on scroll into view */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+/* the sticky stage: the active panel fades in as the story text scrolls past */
+.stage-in {
+  animation: stage-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 50s linear infinite;
+}
+.marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in oklab, var(--lime) 20%, transparent) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sweep:hover::before {
+  transform: translateX(120%);
+}
+.rail-dot {
+  transition: height 0.4s ease, background-color 0.4s ease;
+}
+:root[data-motion="reduce"] .reveal {
+  transition: none;
+  opacity: 1;
+  transform: none;
+}
+:root[data-motion="reduce"] .stage-in {
+  animation: none;
+}
+:root[data-motion="reduce"] .marquee {
+  animation: none;
+}
+:root[data-motion="reduce"] .sweep::before {
+  display: none;
+}
+
+/* ---------- landing effects restored from v9: mouse spotlight, animated wordmark, scroll cue ---------- */
+.spotlight {
+  background: radial-gradient(
+    520px circle at var(--spot-x, 62%) var(--spot-y, 28%),
+    color-mix(in oklab, var(--lime) 15%, transparent),
+    transparent 62%
+  );
+}
+:root[data-theme="light"] .spotlight {
+  background: radial-gradient(
+    520px circle at var(--spot-x, 62%) var(--spot-y, 28%),
+    color-mix(in oklab, var(--lime) 34%, transparent),
+    transparent 62%
+  );
+}
+/* the monumental wordmark: letters rise into place one after another */
+.wordmark {
+  font-weight: 800;
+  line-height: 0.82;
+  letter-spacing: -0.07em;
+  font-size: clamp(3.4rem, 15.5vw, 14rem);
+  color: var(--color-heading);
+  user-select: none;
+}
+.wordmark .ch {
+  display: inline-block;
+  transform: translateY(0.9em) rotate(4deg);
+  opacity: 0;
+  animation: ch-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--i) * 45ms + 120ms);
+}
+.wordmark .lime {
+  color: var(--color-accent); /* lime on midnight, deep green on white */
+}
+@keyframes ch-rise {
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.scroll-cue::after {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 44px;
+  margin: 8px auto 0;
+  background: linear-gradient(var(--lime), transparent);
+  transform-origin: top;
+  animation: cue 2.2s ease-in-out infinite;
+}
+@keyframes cue {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+:root[data-motion="reduce"] .wordmark .ch {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+:root[data-motion="reduce"] .scroll-cue::after {
+  animation: none;
 }

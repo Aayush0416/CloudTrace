@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Read-only role that lets CloudTrace map your AWS configuration. It cannot read data or change anything.
+Parameters:
+  ExternalId:
+    Type: String
+    Description: The ExternalId shown in CloudTrace (protects against the confused-deputy problem).
+    MinLength: 8
+    NoEcho: false
+  TrustedAccountId:
+    Type: String
+    Description: AWS account id that CloudTrace runs in.
+    AllowedPattern: "^[0-9]{12}$"
+Resources:
+  CloudTraceReadOnlyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CloudTraceReadOnly
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${TrustedAccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: CloudTraceReadOnlyConfiguration
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: CloudTraceReadOnlyConfiguration
+                Effect: Allow
+                Action:
+                  - ec2:DescribeVpcs
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeInstances
+                  - elasticloadbalancing:DescribeLoadBalancers
+                  - elasticloadbalancing:DescribeTargetGroups
+                  - elasticloadbalancing:DescribeTargetHealth
+                  - s3:ListAllMyBuckets
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketPolicyStatus
+                  - s3:GetBucketAcl
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetBucketTagging
+                  - iam:GetAccountAuthorizationDetails
+                  - iam:GetPolicy
+                  - iam:GetPolicyVersion
+                  - lambda:ListFunctions
+                  - lambda:GetFunctionUrlConfig
+                  - lambda:GetPolicy
+                  - rds:DescribeDBInstances
+                  - secretsmanager:ListSecrets
+                  - apigateway:GET
+                Resource: "*"
+              - Sid: CloudTraceNeverReadsData
+                Effect: Deny
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - secretsmanager:GetSecretValue
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                  - ssm:GetParametersByPath
+                  - kms:Decrypt
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - rds-data:ExecuteStatement
+                  - lambda:InvokeFunction
+                  - sqs:ReceiveMessage
+                Resource: "*"
+Outputs:
+  RoleArn:
+    Description: Paste this into CloudTrace
+    Value: !GetAtt CloudTraceReadOnlyRole.Arn

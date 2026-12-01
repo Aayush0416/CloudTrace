@@ -5,8 +5,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, TOKEN_KEY } from "./api";
+import { api, TOKEN_KEY, UNAUTHORIZED_EVENT } from "./api";
+import { storage } from "./storage";
 import type { User } from "./types";
 
 interface Auth {
@@ -29,17 +31,43 @@ export const useAuth = () => useContext(Ctx);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(!!localStorage.getItem(TOKEN_KEY));
+  const [loading, setLoading] = useState(!!storage.get(TOKEN_KEY));
+  // The API client reports a rejected token with an event; sign out in memory and let the route guard decide where to go.
   useEffect(() => {
-    if (!localStorage.getItem(TOKEN_KEY)) return;
-    api
-      .get("/auth/me")
-      .then((r) => setUser(r.data.user))
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
-      .finally(() => setLoading(false));
+    const h = () => {
+      setUser(null);
+      qc.clear();
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, h);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, h);
+  }, [qc]);
+  useEffect(() => {
+    if (!storage.get(TOKEN_KEY)) return;
+    let cancelled = false;
+    // A network blip or a 5xx must not sign the user out: retry, and only drop the token if the server rejects it.
+    (async () => {
+      for (let attempt = 0; attempt < 3 && !cancelled; attempt++) {
+        try {
+          const r = await api.get("/auth/me");
+          if (!cancelled) setUser(r.data.user);
+          break;
+        } catch (e) {
+          const status = axios.isAxiosError(e) ? e.response?.status : undefined;
+          if (status === 401 || status === 403 || status === 404) {
+            storage.remove(TOKEN_KEY);
+            break;
+          }
+          if (attempt < 2) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+        }
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
   const finish = (d: { token: string; user: User }) => {
-    localStorage.setItem(TOKEN_KEY, d.token);
+    storage.set(TOKEN_KEY, d.token);
     setUser(d.user);
   };
   const value: Auth = {
@@ -61,8 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       finish((await api.post("/auth/google", { credential })).data),
     loginWithToken: finish,
     logout: () => {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem("ct_project");
+      storage.remove(TOKEN_KEY);
+      storage.remove("ct_project");
       qc.clear();
       setUser(null);
     },

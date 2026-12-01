@@ -1,8 +1,10 @@
 import axios from "axios";
+import { storage } from "./storage";
 export const TOKEN_KEY = "ct_token";
+export const UNAUTHORIZED_EVENT = "ct:unauthorized";
 export const api = axios.create({ baseURL: "/api" });
 api.interceptors.request.use((c) => {
-  const t = localStorage.getItem(TOKEN_KEY);
+  const t = storage.get(TOKEN_KEY);
   if (t) c.headers.Authorization = `Bearer ${t}`;
   return c;
 });
@@ -15,8 +17,10 @@ api.interceptors.response.use(
       !url.startsWith("/auth/login") &&
       !url.startsWith("/auth/register")
     ) {
-      localStorage.removeItem(TOKEN_KEY);
-      if (!location.pathname.startsWith("/login")) location.assign("/login");
+      // Never navigate from here: the public pages (landing, login) must stay where they are.
+      // AuthProvider listens for this event, signs the user out in memory, and the route guard redirects only private pages.
+      storage.remove(TOKEN_KEY);
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
     return Promise.reject(e);
   },
@@ -26,7 +30,7 @@ export function errorInfo(e: unknown): { message: string; details: string[] } {
     if (!e.response)
       return {
         message:
-          "Cannot reach the CloudTrace API. Check that the backend is running on port 4000.",
+          "Cannot reach the CloudTrace API. Check your connection and try again.",
         details: [],
       };
     const d = e.response.data;

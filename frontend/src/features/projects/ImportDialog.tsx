@@ -4,6 +4,9 @@ import { errorInfo } from "../../lib/api";
 import { useImport, useRunScan } from "../../lib/queries";
 import { Button, Modal } from "../../components/ui";
 
+/** The server rejects request bodies over 5 MB, so say so before uploading. */
+const MAX_BYTES = 5 * 1024 * 1024;
+
 const SAMPLES = [
   [
     "enterprise",
@@ -12,14 +15,34 @@ const SAMPLES = [
   ["safe", "Safe: private resources, no exposed paths"],
   ["medium", "Medium: public server to storage"],
   ["critical", "Critical: public server to production database"],
+  [
+    "ssrf-over-privileged-role",
+    "SSRF: public proxy with an admin role on customer data",
+  ],
+  [
+    "ssrf-over-privileged-role-fixed",
+    "SSRF (fixed): same environment after remediation",
+  ],
+  [
+    "public-storage-and-leaked-key",
+    "Public bucket and database plus a leaked access key",
+  ],
+  ["cicd-supply-chain", "CI/CD: stolen pipeline credential and role chaining"],
+  [
+    "serverless-saas",
+    "Serverless SaaS: public API and broad Lambda roles",
+  ],
 ] as const;
 
 export default function ImportDialog({
   projectId,
   onClose,
+  replacing = false,
 }: {
   projectId: string;
   onClose: () => void;
+  /** True when the project already has an environment that this import will overwrite. */
+  replacing?: boolean;
 }) {
   const importEnv = useImport(projectId),
     scan = useRunScan(projectId);
@@ -28,6 +51,7 @@ export default function ImportDialog({
     message: string;
     details: string[];
   } | null>(null);
+  const [confirm, setConfirm] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const load = async (name: string, text: string) => {
     try {
@@ -40,12 +64,25 @@ export default function ImportDialog({
   };
   const run = async () => {
     if (!env) return;
+    if (replacing && !confirm) {
+      setConfirm(true);
+      return;
+    }
+    let imported = false;
     try {
       await importEnv.mutateAsync(env.data);
+      imported = true;
       await scan.mutateAsync();
       onClose();
     } catch (e) {
-      setProblem(errorInfo(e));
+      const i = errorInfo(e);
+      setConfirm(false);
+      // Say which step failed: after a failed scan the new environment is already in place.
+      setProblem(
+        imported
+          ? { message: `The environment was imported, but the scan failed: ${i.message}`, details: i.details }
+          : i,
+      );
     }
   };
   return (
@@ -60,8 +97,15 @@ export default function ImportDialog({
         accept=".json,application/json"
         hidden
         onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (f) await load(f.name, await f.text());
+          const input = e.target,
+            f = input.files?.[0];
+          if (f) {
+            if (f.size > MAX_BYTES) {
+              setEnv(null);
+              setProblem({ message: `${f.name} is larger than 5 MB, which is the import limit`, details: [] });
+            } else await load(f.name, await f.text());
+          }
+          input.value = ""; // so the same file can be chosen again after fixing it
         }}
       />
       <Button onClick={() => file.current?.click()}>
@@ -73,12 +117,17 @@ export default function ImportDialog({
         {SAMPLES.map(([k, label]) => (
           <button
             key={k}
-            onClick={async () =>
-              load(
-                `${k}.json`,
-                await (await fetch(`/samples/${k}.json`)).text(),
-              )
-            }
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await fetch(`/samples/${k}.json`);
+                if (!res.ok) throw new Error(String(res.status));
+                await load(`${k}.json`, await res.text());
+              } catch {
+                setEnv(null);
+                setProblem({ message: `Could not load the ${k} sample. Try again.`, details: [] });
+              }
+            }}
             className="flex w-full items-center gap-2 rounded border border-line px-3 py-2 text-left hover:bg-raised"
           >
             <FileJson size={14} className="text-accent" />
@@ -86,6 +135,12 @@ export default function ImportDialog({
           </button>
         ))}
       </div>
+      {env && confirm && (
+        <div role="alert" className="mt-3 rounded border border-med/40 bg-med/10 px-3 py-2 text-med">
+          This project already has an environment. Importing replaces it and
+          runs a new scan. Press the button again to continue.
+        </div>
+      )}
       {env && (
         <div className="mt-3 rounded border border-line bg-bg px-3 py-2">
           Ready to import: <span className="font-medium">{env.name}</span>
@@ -116,7 +171,7 @@ export default function ImportDialog({
           busy={importEnv.isPending || scan.isPending}
           onClick={run}
         >
-          Import and scan
+          {confirm ? "Replace and scan" : "Import and scan"}
         </Button>
       </div>
     </Modal>

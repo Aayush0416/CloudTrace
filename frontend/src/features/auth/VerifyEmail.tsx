@@ -11,15 +11,17 @@ export default function VerifyEmail() {
   const [error, setError] = useState(
       token ? "" : "This verification link is missing its token.",
     ),
-    once = useRef(false);
+    once = useRef(false),
+    latest = useRef({ loginWithToken, nav });
+  latest.current = { loginWithToken, nav };
   useEffect(() => {
     if (!token || once.current) return;
     once.current = true; // the token is single-use; avoid the StrictMode double call
     api
       .post("/auth/verify", { token })
       .then((r) => {
-        loginWithToken(r.data);
-        nav("/projects", { replace: true });
+        latest.current.loginWithToken(r.data);
+        latest.current.nav("/projects", { replace: true });
       })
       .catch((e) => setError(errorInfo(e).message));
   }, [token]);

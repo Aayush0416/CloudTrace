@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { errorInfo } from "../../lib/api";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import {
   useFindingStates,
   useResult,
@@ -47,6 +48,18 @@ export function FindingsPage() {
     [q, setQ] = useState(params.get("q") ?? ""),
     [accepting, setAccepting] = useState<Finding | null>(null),
     [note, setNote] = useState("");
+  useDocumentTitle("Findings");
+  // Global search links here with ?q=...; follow it even when this page is already open.
+  const urlQ = params.get("q") ?? "";
+  useEffect(() => setQ(urlQ), [urlQ]);
+  const names = useMemo(
+      () => new Map((r.data?.data ?? []).map((x) => [x.id, x.name])),
+      [r.data],
+    ),
+    stateMap = useMemo(
+      () => new Map((states.data ?? []).map((s) => [`${s.ruleId}|${s.resourceId}`, s])),
+      [states.data],
+    );
   if (f.isLoading) return <Loading />;
   if (f.error)
     return (
@@ -55,12 +68,8 @@ export function FindingsPage() {
         onRetry={() => f.refetch()}
       />
     );
-  const name = (rid: string) =>
-    r.data?.data.find((x) => x.id === rid)?.name ?? rid;
-  const stateOf = (x: Finding) =>
-    states.data?.find(
-      (s) => s.ruleId === x.ruleId && s.resourceId === x.resourceId,
-    );
+  const name = (rid: string) => names.get(rid) ?? rid;
+  const stateOf = (x: Finding) => stateMap.get(`${x.ruleId}|${x.resourceId}`);
   const status = (x: Finding): FindingStatus => stateOf(x)?.status ?? "open";
   const rows = f.data!.data.filter(
     (x) =>
@@ -74,7 +83,10 @@ export function FindingsPage() {
     s === "accepted"
       ? (setNote(stateOf(x)?.note ?? ""), setAccepting(x))
       : set.mutate({ ruleId: x.ruleId, resourceId: x.resourceId, status: s });
-  const open = f.data!.data.filter((x) => status(x) === "open").length;
+  // Same definition as the Home dashboard: still needs work (open or acknowledged).
+  const open = f.data!.data.filter(
+    (x) => status(x) === "open" || status(x) === "acknowledged",
+  ).length;
   return (
     <div className="page">
       <PageHeader
@@ -246,6 +258,13 @@ export function ResourcesPage() {
     r = useResult<ResourceRow[]>(id, "resources");
   const [type, setType] = useState(""),
     [q, setQ] = useState(params.get("q") ?? "");
+  useDocumentTitle("Resources");
+  const urlQ = params.get("q") ?? "";
+  useEffect(() => setQ(urlQ), [urlQ]);
+  const byId = useMemo(
+    () => new Map((r.data?.data ?? []).map((x) => [x.id, x.name])),
+    [r.data],
+  );
   if (r.isLoading) return <Loading />;
   if (r.error)
     return (
@@ -256,7 +275,7 @@ export function ResourcesPage() {
     );
   const all = r.data!.data,
     types = [...new Set(all.map((x) => x.type))].sort(),
-    nm = (rid?: string) => all.find((x) => x.id === rid)?.name ?? "–";
+    nm = (rid?: string) => (rid && byId.get(rid)) || "–";
   const rows = all.filter(
     (x) =>
       (!type || x.type === type) &&

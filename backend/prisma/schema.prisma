@@ -59,10 +59,12 @@ model Project {
   description String?
   provider    String   @default("aws")
   environment Json?
+  environmentUpdatedAt DateTime? @map("environment_updated_at")
   createdAt   DateTime @default(now()) @map("created_at")
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   team        Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
   scans       Scan[]
+  connections CloudConnection[]
   findingStates FindingState[]
   auditLogs   AuditLog[]
 
@@ -77,6 +79,7 @@ model Scan {
   startedAt   DateTime  @default(now()) @map("started_at")
   completedAt DateTime? @map("completed_at")
   result      Json?
+  summary     Json?
   error       String?
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
@@ -110,5 +113,26 @@ model AuditLog {
   team      Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
   project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
 
+  @@index([projectId, createdAt])
   @@map("audit_logs")
+}
+
+/// A live link from a project to a real cloud account. `config` holds identifiers only (role ARN, tenant id, ...);
+/// anything secret lives encrypted in `secret` and is never returned by the API.
+model CloudConnection {
+  id         String    @id @default(cuid())
+  projectId  String    @map("project_id")
+  provider   String    // aws | azure | gcp
+  name       String
+  config     Json
+  secret     String?   // AES-256-GCM envelope, see services/cloud/crypto.ts
+  status     String    @default("pending") // pending | connected | partial | error
+  lastSyncAt DateTime? @map("last_sync_at")
+  lastError  String?   @map("last_error")
+  lastStats  Json?     @map("last_stats")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("cloud_connections")
 }

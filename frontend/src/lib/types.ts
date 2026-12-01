@@ -23,6 +23,8 @@ export interface Project {
   hasEnvironment?: boolean;
   lastScanAt: string | null;
   summary: Summary | null;
+  /** True when the environment was re-imported after the last scan. */
+  stale?: boolean;
   createdAt?: string;
 }
 export interface Finding {
@@ -197,4 +199,71 @@ export interface AuthConfig {
   google: string | null;
   emailDelivery: boolean;
   ai: "demo" | "llm";
+}
+export interface AuditLogRow {
+  id: string;
+  action: string;
+  details: Record<string, unknown> | null;
+  createdAt: string;
+  user: { email: string; name: string };
+}
+
+/* ---------- cloud connections ---------- */
+/** CloudTrace connects to AWS only. */
+export type CloudProvider = "aws";
+export interface CollectGap {
+  api: string;
+  reason: string;
+}
+export interface CollectStats {
+  discovered: number;
+  included: number;
+  omitted: number;
+  byType: Record<string, number>;
+  scope: string;
+  durationMs: number;
+}
+/** What a read of the account found. Returned by Test connection and stored after each sync. */
+export interface CollectReport {
+  identity: string;
+  stats: CollectStats;
+  gaps: CollectGap[];
+  warnings: string[];
+}
+export interface Connection {
+  id: string;
+  provider: CloudProvider;
+  name: string;
+  config: Record<string, any>;
+  hasSecret: boolean;
+  status: "pending" | "connected" | "partial" | "error";
+  lastSyncAt: string | null;
+  lastError: string | null;
+  lastStats: CollectReport | null;
+  createdAt: string;
+}
+export interface SetupArtifact {
+  label: string;
+  filename: string;
+  language: "json" | "yaml" | "bash";
+  content: string;
+}
+export interface SetupGuide {
+  provider: CloudProvider;
+  title: string;
+  summary: string;
+  steps: string[];
+  reads: string[];
+  never: string[];
+  artifacts: SetupArtifact[];
+  externalId: string;
+  trustedAccountId: string | null;
+  encryptionAvailable: boolean;
+}
+/** The body the API validates. `secret` is sent once and never returned. */
+export interface ConnectionInput {
+  provider: CloudProvider;
+  name: string;
+  config: Record<string, unknown>;
+  secret?: Record<string, unknown>;
 }
